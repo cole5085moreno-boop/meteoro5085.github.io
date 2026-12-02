@@ -42,6 +42,7 @@ import { PlantThermalStressSimulator } from './lab/PlantThermalStressSimulator.t
 import { AnimalThermalStressSimulator } from './lab/AnimalThermalStressSimulator.tsx';
 import { FohnZondaSimulator } from './lab/FohnZondaSimulator.tsx';
 import { LearningPathView } from './lab/LearningPathView.tsx';
+import { AtmosphericProSimulator } from './lab/AtmosphericProSimulator.tsx';
 
 interface ScientificQuestion {
   id: string;
@@ -70,7 +71,7 @@ export const EducationalLabView: React.FC = () => {
   const [activeLabMode, setActiveLabMode] = useState<'learning_path' | 'simulators' | 'hypotheses'>('learning_path');
 
   // Simulador seleccionado
-  const [selectedSimId, setSelectedSimId] = useState<string>('hail');
+  const [selectedSimId, setSelectedSimId] = useState<string>('atmospheric_pro');
 
   // Estado del módulo de hipótesis
   const [selectedTopicId, setSelectedTopicId] = useState<string>('temp_dew');
@@ -81,6 +82,15 @@ export const EducationalLabView: React.FC = () => {
 
   // Catálogo de Simuladores Disponibles
   const simulators: SimulatorItem[] = [
+    {
+      id: 'atmospheric_pro',
+      title: 'Simulador Atmosférico Pro',
+      disciplines: ['Física', 'Geografía', 'Meteorología'],
+      icon: CloudLightning,
+      tag: 'Canvas 2D en Vivo',
+      tagColor: 'text-sky-600 bg-sky-50 dark:bg-sky-950/40 border-sky-200',
+      description: 'Modelado físico en tiempo real con animación de cielo, nubes, lluvia, granizo, nieve, niebla, relámpagos y cálculo de probabilidades.',
+    },
     {
       id: 'hail',
       title: 'Convección y Granizo',
@@ -247,7 +257,7 @@ export const EducationalLabView: React.FC = () => {
             <Cpu className="w-4 h-4" />
             <span>Simuladores Experimentales</span>
             <span className="px-1.5 py-0.2 bg-amber-400 text-slate-900 font-bold rounded text-[10px]">
-              6 Modelos
+              7 Modelos
             </span>
           </button>
 
@@ -328,6 +338,7 @@ export const EducationalLabView: React.FC = () => {
 
           {/* Renderizado del Simulador Seleccionado */}
           <div className="mt-4">
+            {selectedSimId === 'atmospheric_pro' && <AtmosphericProSimulator />}
             {selectedSimId === 'hail' && <HailConvectionSimulator />}
             {selectedSimId === 'uv' && <UVRiskSimulator />}
             {selectedSimId === 'greenhouse' && <GreenhouseEffectSimulator />}

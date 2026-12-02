@@ -29,16 +29,20 @@ import {
   aggregateMonthlyClimatology,
   calculateAnnualTrends,
   HISTORICAL_CLIMATOLOGY_SERIES,
+  getTodayLocalDateString,
   type DailyClimatologyRecord,
 } from '../lib/historical-climatology-data.ts';
 import { D3TimeSeriesChart } from './d3/D3TimeSeriesChart.tsx';
 import { D3ClimogramChart } from './d3/D3ClimogramChart.tsx';
 import { D3AnomalyChart } from './d3/D3AnomalyChart.tsx';
+import { D3RainfallHistoryChart } from './d3/D3RainfallHistoryChart.tsx';
 
 export const HistoricalClimatologySection: React.FC = () => {
-  // Rango de fechas por defecto: Año 2024 a 2026
+  const todayStr = useMemo(() => getTodayLocalDateString(), []);
+
+  // Rango de fechas por defecto: Año 2024 hasta la fecha actual
   const [startDate, setStartDate] = useState<string>('2024-01-01');
-  const [endDate, setEndDate] = useState<string>('2026-11-06');
+  const [endDate, setEndDate] = useState<string>(todayStr);
   const [selectedVariable, setSelectedVariable] = useState<'temp' | 'precip' | 'humidity' | 'solar'>('temp');
   const [showMovingAverage, setShowMovingAverage] = useState<boolean>(true);
   const [activeChartTab, setActiveChartTab] = useState<'series' | 'climogram' | 'anomalies'>('series');
@@ -111,7 +115,7 @@ export const HistoricalClimatologySection: React.FC = () => {
     switch (preset) {
       case '2026':
         setStartDate('2026-01-01');
-        setEndDate('2026-11-06');
+        setEndDate(todayStr);
         break;
       case '2025':
         setStartDate('2025-01-01');
@@ -123,11 +127,11 @@ export const HistoricalClimatologySection: React.FC = () => {
         break;
       case 'last3y':
         setStartDate('2024-01-01');
-        setEndDate('2026-11-06');
+        setEndDate(todayStr);
         break;
       case 'all':
         setStartDate('2021-01-01');
-        setEndDate('2026-11-06');
+        setEndDate(todayStr);
         break;
     }
   };
@@ -200,10 +204,19 @@ export const HistoricalClimatologySection: React.FC = () => {
                 type="date"
                 value={endDate}
                 min={startDate}
-                max="2026-11-06"
+                max={todayStr}
                 onChange={(e) => setEndDate(e.target.value)}
                 className="bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs"
               />
+
+              <button
+                type="button"
+                onClick={() => setEndDate(todayStr)}
+                className="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                title={`Fijar fecha final al día actual (${todayStr})`}
+              >
+                Hasta Hoy
+              </button>
             </div>
           </div>
 
@@ -211,16 +224,16 @@ export const HistoricalClimatologySection: React.FC = () => {
           <div className="flex flex-wrap items-center gap-1 text-xs">
             <span className="text-slate-400 mr-1 text-[11px]">Accesos rápidos:</span>
             {[
-              { id: '2026', label: '2026' },
+              { id: '2026', label: '2026 (Hasta Hoy)' },
               { id: '2025', label: '2025' },
               { id: '2024', label: '2024' },
               { id: 'last3y', label: 'Últimos 3 Años' },
-              { id: 'all', label: 'Completo (2021-2026)' },
+              { id: 'all', label: `Completo (2021-${todayStr})` },
             ].map((p) => (
               <button
                 key={p.id}
                 onClick={() => handlePreset(p.id)}
-                className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium transition-colors"
+                className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium transition-colors cursor-pointer"
               >
                 {p.label}
               </button>
@@ -474,6 +487,9 @@ export const HistoricalClimatologySection: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Gráfico Estadístico Dedicado: Histórico de Precipitaciones */}
+      <D3RainfallHistoryChart records={filteredData} />
 
       {/* Tabla Climatológica Mensual Detallada */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs">

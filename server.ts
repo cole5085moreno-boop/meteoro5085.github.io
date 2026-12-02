@@ -116,15 +116,16 @@ app.get('/api/forecast', async (req, res) => {
   }
 });
 
-// 2. Consulta de observaciones con filtrado por rango
-app.get('/api/observations', (req, res) => {
-  const { range, start, end, limit } = req.query;
+// Helper compartido para resolver rango de fechas
+function resolveObservationDateRange(range?: unknown, start?: unknown, end?: unknown) {
+  let startDate: string | undefined = typeof start === 'string' && start ? start : undefined;
+  let endDate: string | undefined = typeof end === 'string' && end ? end : undefined;
 
-  let startDate: string | undefined = typeof start === 'string' ? start : undefined;
-  let endDate: string | undefined = typeof end === 'string' ? end : undefined;
+  if (endDate && /^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+    endDate = `${endDate}T23:59:59.999Z`;
+  }
 
   const now = new Date();
-
   if (range && typeof range === 'string') {
     if (range === '24h') {
       startDate = new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
@@ -144,6 +145,14 @@ app.get('/api/observations', (req, res) => {
     }
   }
 
+  return { startDate, endDate };
+}
+
+// 2. Consulta de observaciones con filtrado por rango
+app.get('/api/observations', (req, res) => {
+  const { range, start, end, limit } = req.query;
+  const { startDate, endDate } = resolveObservationDateRange(range, start, end);
+
   const parsedLimit = limit ? parseInt(limit as string, 10) : undefined;
 
   const observations = db.getObservations({
@@ -161,9 +170,10 @@ app.get('/api/observations', (req, res) => {
 // 3. Paquete estadístico precalculado
 app.get('/api/stats', (req, res) => {
   const { range, start, end } = req.query;
+  const { startDate, endDate } = resolveObservationDateRange(range, start, end);
   const observations = db.getObservations({
-    startDate: typeof start === 'string' ? start : undefined,
-    endDate: typeof end === 'string' ? end : undefined,
+    startDate,
+    endDate,
   });
 
   const periodLabel = typeof range === 'string' ? `Rango: ${range}` : 'Período seleccionado';

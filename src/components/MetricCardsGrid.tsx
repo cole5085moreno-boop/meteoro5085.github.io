@@ -170,19 +170,22 @@ export const MetricCardsGrid: React.FC<MetricCardsGridProps> = ({
           <CloudRain className="w-4 h-4 text-teal-500" />
         </div>
 
-        <div className="flex items-baseline gap-1 my-1">
+        <div className="flex items-baseline gap-1.5 my-1">
           <span className="text-3xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
-            {observation.precipitation_rate_mmh !== null ? observation.precipitation_rate_mmh.toFixed(1) : '0.0'}
+            {observation.precipitation_daily_mm !== null ? observation.precipitation_daily_mm.toFixed(1) : '0.0'}
           </span>
-          <span className="text-sm font-medium font-mono text-slate-500">mm/h</span>
+          <span className="text-sm font-medium font-mono text-slate-500">mm</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-1">
+            (Lluvia caída hoy)
+          </span>
         </div>
 
         <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
           <span className="text-slate-500">
-            Día: <strong className="font-mono text-slate-700 dark:text-slate-200">{observation.precipitation_daily_mm !== null ? `${observation.precipitation_daily_mm} mm` : '0 mm'}</strong>
+            Intensidad: <strong className="font-mono text-slate-700 dark:text-slate-200">{observation.precipitation_rate_mmh !== null ? observation.precipitation_rate_mmh.toFixed(1) : '0.0'} mm/h</strong>
           </span>
           <span className="text-slate-500">
-            Mes: <strong className="font-mono text-slate-700 dark:text-slate-200">{observation.precipitation_monthly_mm !== null ? `${observation.precipitation_monthly_mm} mm` : '0 mm'}</strong>
+            Mes: <strong className="font-mono text-slate-700 dark:text-slate-200">{observation.precipitation_monthly_mm !== null ? `${observation.precipitation_monthly_mm.toFixed(1)} mm` : '0.0 mm'}</strong>
           </span>
         </div>
       </div>

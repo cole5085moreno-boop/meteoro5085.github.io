@@ -337,6 +337,28 @@ export const LiveChartsSection: React.FC<LiveChartsSectionProps> = ({ observatio
                 );
               })}
 
+              {/* Barras estadísticas cuando la métrica seleccionada es lluvia */}
+              {selectedMetric === 'rain' &&
+                data.map((obs, idx) => {
+                  const val = obs.precipitation_daily_mm ?? 0;
+                  if (val <= 0) return null;
+                  const yVal = getYCoord(val);
+                  const yBase = getYCoord(minY);
+                  const barW = Math.max(3, Math.min(14, chartW / Math.max(10, data.length) - 2));
+                  return (
+                    <rect
+                      key={obs.id || idx}
+                      x={getXCoord(idx) - barW / 2}
+                      y={yVal}
+                      width={barW}
+                      height={Math.max(1, yBase - yVal)}
+                      fill="#0284c7"
+                      fillOpacity={0.35}
+                      rx={1.5}
+                    />
+                  );
+                })}
+
               {/* Trazos de curvas de datos */}
               {pathA && (
                 <path

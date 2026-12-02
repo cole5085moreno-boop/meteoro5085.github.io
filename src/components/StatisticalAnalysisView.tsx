@@ -20,12 +20,22 @@ import {
 import type { PeriodStatsBundle, WeatherObservation } from '../types/weather.ts';
 import { fetchStats, fetchObservations, exportDataLocally } from '../lib/api.ts';
 import { HistoricalClimatologySection } from './HistoricalClimatologySection.tsx';
+import { D3RainfallHistoryChart } from './d3/D3RainfallHistoryChart.tsx';
+import { HISTORICAL_CLIMATOLOGY_SERIES } from '../lib/historical-climatology-data.ts';
+
+function toLocalDateTimeInputValue(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 export const StatisticalAnalysisView: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<'current' | 'historical'>('historical');
   const [range, setRange] = useState<string>('24h');
-  const [customStart, setCustomStart] = useState<string>('');
-  const [customEnd, setCustomEnd] = useState<string>('');
+  const nowDateTimeLocal = useMemo(() => toLocalDateTimeInputValue(new Date()), []);
+  const [customStart, setCustomStart] = useState<string>(() =>
+    toLocalDateTimeInputValue(new Date(Date.now() - 7 * 24 * 3600 * 1000))
+  );
+  const [customEnd, setCustomEnd] = useState<string>(() => toLocalDateTimeInputValue(new Date()));
   const [loading, setLoading] = useState<boolean>(true);
   const [statsBundle, setStatsBundle] = useState<PeriodStatsBundle | null>(null);
   const [observations, setObservations] = useState<WeatherObservation[]>([]);
@@ -35,13 +45,14 @@ export const StatisticalAnalysisView: React.FC = () => {
   const [compareVarA, setCompareVarA] = useState<string>('temperature_c');
   const [compareVarB, setCompareVarB] = useState<string>('relative_humidity_pct');
 
-  const loadData = async () => {
+  const loadData = async (overrideEnd?: string) => {
     setLoading(true);
     try {
       const params: any = {};
       if (range === 'custom') {
         if (customStart) params.start = customStart;
-        if (customEnd) params.end = customEnd;
+        const effectiveEnd = overrideEnd ?? customEnd;
+        if (effectiveEnd) params.end = effectiveEnd;
       } else {
         params.range = range;
       }
@@ -207,6 +218,7 @@ export const StatisticalAnalysisView: React.FC = () => {
               <input
                 type="datetime-local"
                 value={customStart}
+                max={customEnd || nowDateTimeLocal}
                 onChange={(e) => setCustomStart(e.target.value)}
                 className="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-slate-800 dark:text-slate-200 font-mono"
               />
@@ -216,13 +228,27 @@ export const StatisticalAnalysisView: React.FC = () => {
               <input
                 type="datetime-local"
                 value={customEnd}
+                min={customStart}
+                max={nowDateTimeLocal}
                 onChange={(e) => setCustomEnd(e.target.value)}
                 className="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-slate-800 dark:text-slate-200 font-mono"
               />
             </div>
             <button
-              onClick={loadData}
-              className="px-3 py-1 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded"
+              type="button"
+              onClick={() => {
+                const nowVal = toLocalDateTimeInputValue(new Date());
+                setCustomEnd(nowVal);
+                loadData(nowVal);
+              }}
+              className="px-3 py-1 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold rounded cursor-pointer"
+            >
+              Hasta fecha actual
+            </button>
+            <button
+              type="button"
+              onClick={() => loadData()}
+              className="px-3 py-1 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded cursor-pointer"
             >
               Aplicar Rango
             </button>
@@ -443,6 +469,8 @@ export const StatisticalAnalysisView: React.FC = () => {
               </div>
             </div>
           )}
+          {/* GRÁFICO ESTADÍSTICO HISTÓRICO DE PRECIPITACIONES */}
+          <D3RainfallHistoryChart records={HISTORICAL_CLIMATOLOGY_SERIES} />
         </>
       ) : null}
         </>

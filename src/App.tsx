@@ -18,6 +18,8 @@ import { ReportsView } from './components/ReportsView.tsx';
 import { EducationalLabView } from './components/EducationalLabView.tsx';
 import { AdminPanelView } from './components/AdminPanelView.tsx';
 import { AuthModal } from './components/AuthModal.tsx';
+import { D3RainfallHistoryChart } from './components/d3/D3RainfallHistoryChart.tsx';
+import { HISTORICAL_CLIMATOLOGY_SERIES } from './lib/historical-climatology-data.ts';
 import type { StationConfig, SyncRun, WeatherObservation, UserRole } from './types/weather.ts';
 import {
   fetchStationStatus,
@@ -190,6 +192,11 @@ export default function App() {
                 />
 
                 <LiveChartsSection observations={observations} />
+
+                {/* GRÁFICO ESTADÍSTICO DE HISTÓRICO DE LLUVIA (GENERAL GÜEMES) */}
+                <div className="mb-8">
+                  <D3RainfallHistoryChart records={HISTORICAL_CLIMATOLOGY_SERIES} />
+                </div>
 
                 {/* Tabla de registros recientes */}
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs">

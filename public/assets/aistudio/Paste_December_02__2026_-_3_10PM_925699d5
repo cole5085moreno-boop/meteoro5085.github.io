@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Meteorológico Avanzado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Estilos personalizados para sliders */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Lienzo de simulación atmosférica de fondo -->
+    <canvas id="weatherCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Contenedor Principal -->
+    <div class="relative z-10 flex-1 flex flex-col max-w-7xl w-full mx-auto p-4 sm:p-6 gap-6">
+        
+        <!-- Header -->
+        <header class="glass-panel rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-xl">
+            <div class="flex items-center gap-3">
+                <div class="p-3 bg-sky-500/20 rounded-xl border border-sky-400/30 text-sky-400">
+                    <i class="ph-fill ph-cloud-lightning text-3xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Simulador Atmosférico Pro</h1>
+                    <p class="text-xs sm:text-sm text-slate-400">Modelado físico en tiempo real de fenómenos meteorológicos</p>
+                </div>
+            </div>
+
+            <!-- Presets rápidos -->
+            <div class="flex flex-wrap justify-center gap-2">
+                <button onclick="applyPreset('sunny')" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-medium transition flex items-center gap-1.5">
+                    <i class="ph-fill ph-sun"></i> Despejado
+                </button>
+                <button onclick="applyPreset('rain')" class="px-3 py-1.5 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/30 text-xs font-medium transition flex items-center gap-1.5">
+                    <i class="ph-fill ph-cloud-rain"></i> Lluvia Moderada
+                </button>
+                <button onclick="applyPreset('hailstorm')" class="px-3 py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/30 text-xs font-medium transition flex items-center gap-1.5">
+                    <i class="ph-fill ph-cloud-lightning"></i> Tormenta y Granizo
+                </button>
+                <button onclick="applyPreset('snow')" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/30 text-xs font-medium transition flex items-center gap-1.5">
+                    <i class="ph-fill ph-snowflake"></i> Nevada
+                </button>
+                <button onclick="applyPreset('fog')" class="px-3 py-1.5 rounded-lg bg-slate-500/20 hover:bg-slate-500/30 text-slate-300 border border-slate-500/30 text-xs font-medium transition flex items-center gap-1.5">
+                    <i class="ph-fill ph-cloud-fog"></i> Niebla Densa
+                </button>
+            </div>
+        </header>
+
+        <!-- Grid Principal: Controles (Izquierda) y Resultados/Pronóstico (Derecha) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+            
+            <!-- Panel de Parámetros (7 columnas) -->
+            <section class="lg:col-span-7 glass-panel rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between gap-6">
+                <div>
+                    <h2 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                        <i class="ph ph-sliders-horizontal text-sky-400"></i> Variables Atmosféricas
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        
+                        <!-- Temperatura -->
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-sm font-medium text-slate-300 flex items-center gap-1.5">
+                                    <i class="ph-fill ph-thermometer text-rose-400"></i> Temperatura Superficial
+                                </label>
+                                <span id="val-temp" class="text-sm font-bold text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-md">22 °C</span>
+                            </div>
+                            <input type="range" id="param-temp" min="-15" max="45" value="22" step="0.5" class="w-full">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                                <span>-15°C (Gélido)</span>
+                                <span>15°C</span>
+                                <span>45°C (Extremo)</span>
+                            </div>
+                        </div>
+
+                        <!-- Humedad Relativa -->
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-sm font-medium text-slate-300 flex items-center gap-1.5">
+                                    <i class="ph-fill ph-drop text-sky-400"></i> Humedad Relativa
+                                </label>
+                                <span id="val-humidity" class="text-sm font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-md">55 %</span>
+                            </div>
+                            <input type="range" id="param-humidity" min="10" max="100" value="55" step="1" class="w-full">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                                <span>10% (Seco)</span>
+                                <span>55%</span>
+                                <span>100% (Saturado)</span>
+                            </div>
+                        </div>
+
+                        <!-- Presión Atmosférica -->
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-sm font-medium text-slate-300 flex items-center gap-1.5">
+                                    <i class="ph-fill ph-gauge text-emerald-400"></i> Presión Atmosférica
+                                </label>
+                                <span id="val-pressure" class="text-sm font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">1013 hPa</span>
+                            </div>
+                            <input type="range" id="param-pressure" min="950" max="1050" value="1013" step="1" class="w-full">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                                <span>950 (Borrasca)</span>
+                                <span>1013 (Normal)</span>
+                                <span>1050 (Anticiclón)</span>
+                            </div>
+                        </div>
+
+                        <!-- Precipitación Acumulada / Tasa mm -->
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-sm font-medium text-slate-300 flex items-center gap-1.5">
+                                    <i class="ph-fill ph-cloud-rain text-indigo-400"></i> Tasa Precipitación (mm/h)
+                                </label>
+                                <span id="val-rain" class="text-sm font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md">0 mm/h</span>
+                            </div>
+                            <input type="range" id="param-rain" min="0" max="100" value="0" step="1" class="w-full">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                                <span>0 mm (Nula)</span>
+                                <span>25 mm (Fuerte)</span>
+                                <span>100 mm (Torrencial)</span>
+                            </div>
+                        </div>
+
+                        <!-- Velocidad del Viento -->
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-sm font-medium text-slate-300 flex items-center gap-1.5">
+                                    <i class="ph-fill ph-wind text-teal-400"></i> Velocidad del Viento
+                                </label>
+                                <span id="val-wind" class="text-sm font-bold text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded-md">15 km/h</span>
+                            </div>
+                            <input type="range" id="param-wind" min="0" max="140" value="15" step="1" class="w-full">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                                <span>0 km/h (Calma)</span>
+                                <span>60 km/h</span>
+                                <span>140 km/h (Huracán)</span>
+                            </div>
+                        </div>
+
+                        <!-- Corrientes Ascendentes / Inestabilidad (CAPE) -->
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-sm font-medium text-slate-300 flex items-center gap-1.5">
+                                    <i class="ph-fill ph-arrows-out-line-vertical text-amber-400"></i> Inestabilidad (CAPE)
+                                </label>
+                                <span id="val-cape" class="text-sm font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md">400 J/kg</span>
+                            </div>
+                            <input type="range" id="param-cape" min="0" max="4000" value="400" step="50" class="w-full">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                                <span>0 (Estable)</span>
+                                <span>2000 (Convectivo)</span>
+                                <span>4000 (Severo)</span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Índices Calculados Automáticamente -->
+                <div class="bg-slate-900/80 rounded-xl p-4 border border-slate-800 grid grid-cols-3 gap-3 text-center">
+                    <div>
+                        <p class="text-[11px] text-slate-400 uppercase tracking-wider">Punto de Rocío</p>
+                        <p id="calc-dewpoint" class="text-base sm:text-lg font-bold text-sky-300 mt-0.5">12.5 °C</p>
+                    </div>
+                    <div class="border-x border-slate-800">
+                        <p class="text-[11px] text-slate-400 uppercase tracking-wider">Sensación Térmica</p>
+                        <p id="calc-feelslike" class="text-base sm:text-lg font-bold text-amber-300 mt-0.5">22.0 °C</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-400 uppercase tracking-wider">Base de Nubes</p>
+                        <p id="calc-cloudbase" class="text-base sm:text-lg font-bold text-slate-200 mt-0.5">1,180 m</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Panel de Diagnóstico y Probabilidades (5 columnas) -->
+            <section class="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between gap-6">
+                
+                <!-- Estado Dominante Actual -->
+                <div>
+                    <h2 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                        <i class="ph ph-broadcast text-sky-400"></i> Diagnóstico Meteorológico
+                    </h2>
+
+                    <div id="dominant-card" class="p-5 rounded-2xl bg-gradient-to-br from-sky-500/20 to-indigo-500/10 border border-sky-400/30 flex items-center gap-4 transition-all duration-300">
+                        <div id="dominant-icon-box" class="w-16 h-16 rounded-2xl bg-sky-500/20 flex items-center justify-center text-sky-300 shrink-0">
+                            <i id="dominant-icon" class="ph-fill ph-sun text-4xl"></i>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Condición Predominante</span>
+                            <h3 id="dominant-title" class="text-xl font-bold text-white leading-tight mt-0.5">Cielo Despejado</h3>
+                            <p id="dominant-desc" class="text-xs text-slate-300 mt-1 leading-relaxed">Alta estabilidad atmosférica con baja humedad y presión normal.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barras de Probabilidad de Fenómenos -->
+                <div class="space-y-4">
+                    <h3 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">Probabilidad de Fenómenos</h3>
+
+                    <!-- Lluvia -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-blue-300 flex items-center gap-1.5"><i class="ph-fill ph-drop"></i> Lluvia</span>
+                            <span id="prob-rain-text" class="font-bold text-blue-300">12%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                            <div id="prob-rain-bar" class="bg-blue-500 h-2.5 rounded-full transition-all duration-300" style="width: 12%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Granizo -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-purple-300 flex items-center gap-1.5"><i class="ph-fill ph-circles-four"></i> Granizo</span>
+                            <span id="prob-hail-text" class="font-bold text-purple-300">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                            <div id="prob-hail-bar" class="bg-purple-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tormenta Eléctrica -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-amber-300 flex items-center gap-1.5"><i class="ph-fill ph-lightning"></i> Tormenta Eléctrica</span>
+                            <span id="prob-storm-text" class="font-bold text-amber-300">5%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                            <div id="prob-storm-bar" class="bg-amber-400 h-2.5 rounded-full transition-all duration-300" style="width: 5%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Nieve / Aguanieve -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-cyan-200 flex items-center gap-1.5"><i class="ph-fill ph-snowflake"></i> Nieve / Helada</span>
+                            <span id="prob-snow-text" class="font-bold text-cyan-200">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                            <div id="prob-snow-bar" class="bg-cyan-300 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Niebla / Neblina -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-300 flex items-center gap-1.5"><i class="ph-fill ph-cloud-fog"></i> Niebla Densa</span>
+                            <span id="prob-fog-text" class="font-bold text-slate-300">8%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                            <div id="prob-fog-bar" class="bg-slate-400 h-2.5 rounded-full transition-all duration-300" style="width: 8%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alerta Meteorológica Dinámica -->
+                <div id="alert-box" class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3 text-xs">
+                    <i id="alert-icon" class="ph-fill ph-check-circle text-emerald-400 text-lg shrink-0 mt-0.5"></i>
+                    <div>
+                        <span id="alert-title" class="font-bold text-emerald-300 block">Sin alertas meteorológicas</span>
+                        <span id="alert-msg" class="text-slate-300">Condiciones seguras para actividades al aire libre.</span>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // Referencias DOM a los sliders
+        const sliders = {
+            temp: document.getElementById('param-temp'),
+            humidity: document.getElementById('param-humidity'),
+            pressure: document.getElementById('param-pressure'),
+            rain: document.getElementById('param-rain'),
+            wind: document.getElementById('param-wind'),
+            cape: document.getElementById('param-cape')
+        };
+
+        // Estado global de la simulación
+        let simState = {
+            temp: 22,
+            humidity: 55,
+            pressure: 1013,
+            rain: 0,
+            wind: 15,
+            cape: 400,
+            probs: { rain: 0, hail: 0, storm: 0, snow: 0, fog: 0 },
+            skyColorTop: '#0f172a',
+            skyColorBottom: '#1e3a8a',
+            cloudDensity: 0.2
+        };
+
+        // Presets preconfigurados
+        const presets = {
+            sunny: { temp: 26, humidity: 40, pressure: 1024, rain: 0, wind: 10, cape: 150 },
+            rain: { temp: 16, humidity: 92, pressure: 998, rain: 18, wind: 35, cape: 600 },
+            hailstorm: { temp: 24, humidity: 88, pressure: 982, rain: 65, wind: 85, cape: 3400 },
+            snow: { temp: -3, humidity: 90, pressure: 1002, rain: 12, wind: 25, cape: 100 },
+            fog: { temp: 9, humidity: 99, pressure: 1018, rain: 0, wind: 4, cape: 50 }
+        };
+
+        function applyPreset(key) {
+            const p = presets[key];
+            if (!p) return;
+            sliders.temp.value = p.temp;
+            sliders.humidity.value = p.humidity;
+            sliders.pressure.value = p.pressure;
+            sliders.rain.value = p.rain;
+            sliders.wind.value = p.wind;
+            sliders.cape.value = p.cape;
+            updateSimulation();
+        }
+
+        // Cálculo físico meteorológico
+        function updateSimulation() {
+            const T = parseFloat(sliders.temp.value);
+            const RH = parseFloat(sliders.humidity.value);
+            const P = parseFloat(sliders.pressure.value);
+            const R = parseFloat(sliders.rain.value);
+            const W = parseFloat(sliders.wind.value);
+            const CAPE = parseFloat(sliders.cape.value);
+
+            simState.temp = T;
+            simState.humidity = RH;
+            simState.pressure = P;
+            simState.rain = R;
+            simState.wind = W;
+            simState.cape = CAPE;
+
+            // Actualizar etiquetas de sliders
+            document.getElementById('val-temp').textContent = `${T} °C`;
+            document.getElementById('val-humidity').textContent = `${RH} %`;
+            document.getElementById('val-pressure').textContent = `${P} hPa`;
+            document.getElementById('val-rain').textContent = `${R} mm/h`;
+            document.getElementById('val-wind').textContent = `${W} km/h`;
+            document.getElementById('val-cape').textContent = `${CAPE} J/kg`;
+
+            // 1. Punto de Rocío (Fórmula de Magnus-Tetens)
+            const a = 17.27, b = 237.7;
+            const alpha = ((a * T) / (b + T)) + Math.log(RH / 100);
+            const dewPoint = (b * alpha) / (a - alpha);
+            document.getElementById('calc-dewpoint').textContent = `${dewPoint.toFixed(1)} °C`;
+
+            // 2. Altura estimada de la base de nubes (LCL - Lifting Condensation Level)
+            const cloudBase = Math.max(0, Math.round((T - dewPoint) * 125));
+            document.getElementById('calc-cloudbase').textContent = `${cloudBase.toLocaleString()} m`;
+
+            // 3. Sensación Térmica (Wind Chill o Heat Index simplificado)
+            let feelsLike = T;
+            if (T <= 10 && W > 5) {
+                feelsLike = 13.12 + 0.6215 * T - 11.37 * Math.pow(W, 0.16) + 0.3965 * T * Math.pow(W, 0.16);
+            } else if (T >= 27 && RH >= 40) {
+                feelsLike = T + 0.33 * (RH / 100 * 6.105 * Math.exp(17.27 * T / (237.7 + T))) - 0.70 * (W / 3.6) - 4.00;
+            }
+            document.getElementById('calc-feelslike').textContent = `${feelsLike.toFixed(1)} °C`;
+
+            // 4. Cálculo de Probabilidades de Fenómenos
+            // Factor de baja presión (0 a 1)
+            const lowPressureFactor = Math.max(0, Math.min(1, (1020 - P) / 55));
+            // Factor de humedad (0 a 1)
+            const humidityFactor = Math.max(0, (RH - 45) / 55);
+            // Factor de precipitación activa
+            const rainInputFactor = Math.min(1, R / 30);
+
+            // Probabilidad de Lluvia (si T > 1°C)
+            let probRain = 0;
+            if (T > 0) {
+                probRain = (humidityFactor * 50) + (lowPressureFactor * 35) + (rainInputFactor * 40);
+                if (R > 0) probRain = Math.max(probRain, 65 + Math.min(35, R));
+            } else {
+                probRain = Math.max(0, (T + 3) / 3) * 30 * humidityFactor;
+            }
+            probRain = Math.min(100, Math.max(0, Math.round(probRain)));
+
+            // Probabilidad de Nieve (si T <= 2°C)
+            let probSnow = 0;
+            if (T <= 2.5) {
+                const coldFactor = Math.min(1, (2.5 - T) / 5);
+                probSnow = coldFactor * ((humidityFactor * 55) + (lowPressureFactor * 30) + (rainInputFactor * 40));
+                if (R > 0 && T <= 0) probSnow = Math.max(probSnow, 75);
+            }
+            probSnow = Math.min(100, Math.max(0, Math.round(probSnow)));
+
+            // Probabilidad de Tormenta Eléctrica (requiere CAPE alto + humedad + baja presión)
+            const capeFactor = Math.min(1, CAPE / 2500);
+            let probStorm = (capeFactor * 60) + (lowPressureFactor * 25) + (humidityFactor * 15);
+            if (CAPE < 500) probStorm *= 0.2;
+            probStorm = Math.min(100, Math.max(0, Math.round(probStorm)));
+
+            // Probabilidad de Granizo (requiere corrientes ascendentes fuertes CAPE > 1500, temperatura superficial moderada/cálida y tormenta)
+            let probHail = 0;
+            if (CAPE > 1200 && T > 5 && T < 36) {
+                const hailCape = Math.min(1, (CAPE - 1200) / 2200);
+                probHail = (hailCape * 65) + (lowPressureFactor * 20) + (Math.min(1, W / 80) * 15);
+            }
+            probHail = Math.min(100, Math.max(0, Math.round(probHail)));
+
+            // Probabilidad de Niebla (Temperatura muy cerca del punto de rocío, humedad > 92%, viento bajo)
+            let probFog = 0;
+            const spread = T - dewPoint;
+            if (spread < 3.5 && W < 25) {
+                probFog = ((3.5 - spread) / 3.5) * 85 * ((25 - W) / 25);
+            }
+            probFog = Math.min(100, Math.max(0, Math.round(probFog)));
+
+            simState.probs = { rain: probRain, hail: probHail, storm: probStorm, snow: probSnow, fog: probFog };
+
+            // Actualizar UI de barras
+            updateBar('rain', probRain);
+            updateBar('hail', probHail);
+            updateBar('storm', probStorm);
+            updateBar('snow', probSnow);
+            updateBar('fog', probFog);
+
+            // Determinar condición dominante y alertas
+            updateDiagnosis(T, RH, P, R, W, CAPE);
+        }
+
+        function updateBar(id, val) {
+            document.getElementById(`prob-${id}-text`).textContent = `${val}%`;
+            document.getElementById(`prob-${id}-bar`).style.width = `${val}%`;
+        }
+
+        function updateDiagnosis(T, RH, P, R, W, CAPE) {
+            const { rain, hail, storm, snow, fog } = simState.probs;
+            const titleEl = document.getElementById('dominant-title');
+            const descEl = document.getElementById('dominant-desc');
+            const iconEl = document.getElementById('dominant-icon');
+            const cardEl = document.getElementById('dominant-card');
+            const alertBox = document.getElementById('alert-box');
+            const alertIcon = document.getElementById('alert-icon');
+            const alertTitle = document.getElementById('alert-title');
+            const alertMsg = document.getElementById('alert-msg');
+
+            // Determinar atmósfera visual
+            simState.cloudDensity = Math.min(1, (RH / 100) * 0.7 + ((1020 - P) / 60) * 0.5);
+
+            if (hail >= 55) {
+                titleEl.textContent = "Tormenta Severa con Granizo";
+                descEl.textContent = "Corrientes ascendentes intensas (CAPE alto) congelan gotas en altura generando precipitación sólida.";
+                iconEl.className = "ph-fill ph-cloud-lightning text-4xl text-purple-300";
+                simState.skyColorTop = '#1e1b4b';
+                simState.skyColorBottom = '#312e81';
+            } else if (storm >= 60) {
+                titleEl.textContent = "Tormenta Eléctrica Activa";
+                descEl.textContent = "Fuerte inestabilidad convectiva y baja presión generando cumulonimbos y descargas.";
+                iconEl.className = "ph-fill ph-cloud-lightning text-4xl text-amber-300";
+                simState.skyColorTop = '#0f172a';
+                simState.skyColorBottom = '#334155';
+            } else if (snow >= 55) {
+                titleEl.textContent = "Precipitación Nival / Nevada";
+                descEl.textContent = "Temperaturas bajo cero con alta saturación permiten la cristalización de vapor en nieve.";
+                iconEl.className = "ph-fill ph-snowflake text-4xl text-cyan-200";
+                simState.skyColorTop = '#1e293b';
+                simState.skyColorBottom = '#475569';
+            } else if (rain >= 55 || R > 5) {
+                titleEl.textContent = R > 30 ? "Lluvia Torrencial" : "Lluvia Activa";
+                descEl.textContent = "Condensación sostenida por baja presión y alta humedad relativa en superficie.";
+                iconEl.className = "ph-fill ph-cloud-rain text-4xl text-blue-300";
+                simState.skyColorTop = '#0f172a';
+                simState.skyColorBottom = '#1e3a8a';
+            } else if (fog >= 60) {
+                titleEl.textContent = "Niebla Densa y Baja Visibilidad";
+                descEl.textContent = "El aire está saturado cerca del suelo con viento en calma; temperatura iguala al punto de rocío.";
+                iconEl.className = "ph-fill ph-cloud-fog text-4xl text-slate-300";
+                simState.skyColorTop = '#334155';
+                simState.skyColorBottom = '#64748b';
+            } else if (RH > 75 || P < 1005) {
+                titleEl.textContent = "Cielo Nublado e Inestable";
+                descEl.textContent = "Acumulación nubosa moderada. Posibles precipitaciones aisladas si desciende la temperatura.";
+                iconEl.className = "ph-fill ph-cloud-sun text-4xl text-sky-300";
+                simState.skyColorTop = '#1e293b';
+                simState.skyColorBottom = '#0284c7';
+            } else {
+                titleEl.textContent = "Cielo Despejado y Estable";
+                descEl.textContent = "Predominio anticiclónico con aire seco y buena visibilidad atmosférica.";
+                iconEl.className = "ph-fill ph-sun text-4xl text-amber-400";
+                simState.skyColorTop = '#0369a1';
+                simState.skyColorBottom = '#38bdf8';
+            }
+
+            // Sistema de Alertas
+            if (hail >= 60 || R >= 50 || W >= 90) {
+                alertBox.className = "p-3.5 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-start gap-3 text-xs";
+                alertIcon.className = "ph-fill ph-warning-octagon text-rose-400 text-lg shrink-0 mt-0.5";
+                alertTitle.className = "font-bold text-rose-300 block";
+                alertTitle.textContent = "ALERTA ROJA: Fenómeno Severo";
+                alertMsg.textContent = "Riesgo alto de granizo dañino, ráfagas destructivas o inundaciones repentinas.";
+            } else if (storm >= 55 || R >= 20 || W >= 60 || T >= 38 || T <= -5) {
+                alertBox.className = "p-3.5 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-start gap-3 text-xs";
+                alertIcon.className = "ph-fill ph-warning text-amber-400 text-lg shrink-0 mt-0.5";
+                alertTitle.className = "font-bold text-amber-300 block";
+                alertTitle.textContent = "AVISO AMARILLO: Precaución";
+                alertMsg.textContent = "Condiciones adversas por viento fuerte, tormenta, lluvia intensa o temperatura extrema.";
+            } else if (fog >= 65) {
+                alertBox.className = "p-3.5 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-start gap-3 text-xs";
+                alertIcon.className = "ph-fill ph-eye-slash text-sky-400 text-lg shrink-0 mt-0.5";
+                alertTitle.className = "font-bold text-sky-300 block";
+                alertTitle.textContent = "AVISO DE VISIBILIDAD REDUCIDA";
+                alertMsg.textContent = "Niebla espesa en superficie. Precaución en rutas y desplazamientos.";
+            } else {
+                alertBox.className = "p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3 text-xs";
+                alertIcon.className = "ph-fill ph-check-circle text-emerald-400 text-lg shrink-0 mt-0.5";
+                alertTitle.className = "font-bold text-emerald-300 block";
+                alertTitle.textContent = "Sin alertas meteorológicas";
+                alertMsg.textContent = "Condiciones estables y seguras para actividades al aire libre.";
+            }
+        }
+
+        // Listeners para todos los sliders
+        Object.values(sliders).forEach(slider => {
+            slider.addEventListener('input', updateSimulation);
+        });
+
+        // ==========================================
+        // MOTOR DE RENDERIZADO VISUAL (CANVAS 2D)
+        // ==========================================
+        const canvas = document.getElementById('weatherCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+        let clouds = [];
+        let lightningAlpha = 0;
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Inicializar nubes
+        for (let i = 0; i < 12; i++) {
+            clouds.push({
+                x: Math.random() * width,
+                y: Math.random() * (height * 0.35),
+                radius: 80 + Math.random() * 140,
+                speed: 0.2 + Math.random() * 0.5
+            });
+        }
+
+        // Inicializar partículas (lluvia, nieve, granizo)
+        for (let i = 0; i < 250; i++) {
+            particles.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                speedY: 4 + Math.random() * 8,
+                length: 10 + Math.random() * 15,
+                size: 2 + Math.random() * 3
+            });
+        }
+
+        function animate() {
+            // Fondo degradado del cielo
+            const grad = ctx.createLinearGradient(0, 0, 0, height);
+            grad.addColorStop(0, simState.skyColorTop);
+            grad.addColorStop(1, simState.skyColorBottom);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Destello de relámpago si hay alta probabilidad de tormenta
+            if (simState.probs.storm > 55 && Math.random() < 0.008) {
+                lightningAlpha = 0.65;
+            }
+            if (lightningAlpha > 0) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${lightningAlpha})`;
+                ctx.fillRect(0, 0, width, height);
+                lightningAlpha *= 0.85;
+                if (lightningAlpha < 0.02) lightningAlpha = 0;
+            }
+
+            // Dibujar Nubes
+            const cloudAlpha = Math.min(0.65, simState.cloudDensity * 0.75);
+            if (cloudAlpha > 0.05) {
+                clouds.forEach(c => {
+                    c.x += c.speed + (simState.wind * 0.03);
+                    if (c.x - c.radius > width) c.x = -c.radius;
+
+                    const cGrad = ctx.createRadialGradient(c.x, c.y, c.radius * 0.1, c.x, c.y, c.radius);
+                    const shade = simState.probs.storm > 50 ? '30, 41, 59' : '226, 232, 240';
+                    cGrad.addColorStop(0, `rgba(${shade}, ${cloudAlpha})`);
+                    cGrad.addColorStop(1, `rgba(${shade}, 0)`);
+
+                    ctx.fillStyle = cGrad;
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            // Determinar tipo y cantidad de partículas activas
+            const isHail = simState.probs.hail >= 50;
+            const isSnow = simState.probs.snow >= 50 && !isHail;
+            const isRain = (simState.probs.rain >= 45 || simState.rain > 2) && !isSnow && !isHail;
+
+            let activeCount = 0;
+            if (isHail || isRain || isSnow) {
+                activeCount = Math.min(250, Math.max(40, Math.round((simState.rain * 2.2) + 50)));
+            }
+
+            const windOffset = simState.wind * 0.12;
+
+            for (let i = 0; i < activeCount; i++) {
+                const p = particles[i];
+
+                if (isHail) {
+                    // Granizo: esferas blancas sólidas rápidas
+                    p.y += p.speedY * 1.6;
+                    p.x += windOffset * 0.8;
+                    ctx.fillStyle = 'rgba(241, 245, 249, 0.9)';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * 1.4, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (isSnow) {
+                    // Nieve: copos lentos flotantes
+                    p.y += p.speedY * 0.25;
+                    p.x += Math.sin(p.y * 0.02) + (windOffset * 0.4);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (isRain) {
+                    // Lluvia: líneas inclinadas por el viento
+                    p.y += p.speedY * 1.5;
+                    p.x += windOffset;
+                    ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p.x + windOffset * 1.5, p.y + p.length);
+                    ctx.stroke();
+                }
+
+                // Reciclar partículas fuera de pantalla
+                if (p.y > height) {
+                    p.y = -20;
+                    p.x = Math.random() * width;
+                }
+                if (p.x > width) p.x = 0;
+                if (p.x < 0) p.x = width;
+            }
+
+            // Capa de niebla si la probabilidad es alta
+            if (simState.probs.fog > 40) {
+                const fogOpacity = (simState.probs.fog - 40) / 100;
+                ctx.fillStyle = `rgba(203, 213, 225, ${fogOpacity * 0.45})`;
+                ctx.fillRect(0, 0, width, height);
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Iniciar simulación al cargar
+        window.onload = function() {
+            updateSimulation();
+            animate();
+        };
+    </script>
+</body>
+</html>

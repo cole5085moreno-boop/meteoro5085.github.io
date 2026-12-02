@@ -91,11 +91,24 @@ function pseudoRandom(seed: number): number {
   return x - Math.floor(x);
 }
 
-// Generación de la serie histórica continua desde 2021 hasta fines de 2026
+export function getTodayLocalDateString(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// Generación de la serie histórica continua desde 2021 hasta la fecha actual
 function generateHistoricalRecords(): DailyClimatologyRecord[] {
   const records: DailyClimatologyRecord[] = [];
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+  const currentDay = now.getDate();
+
   const startYear = 2021;
-  const endYear = 2026;
+  const endYear = Math.max(2026, currentYear);
 
   let seed = 5085;
 
@@ -105,11 +118,11 @@ function generateHistoricalRecords(): DailyClimatologyRecord[] {
     const yearPrecipFactor = year === 2023 ? 0.78 : year === 2024 ? 1.15 : 1.0 + (pseudoRandom(seed++) - 0.5) * 0.3;
 
     for (let month = 1; month <= 12; month++) {
-      // Si estamos en 2026 y pasa de noviembre, limitamos al día actual
-      if (year === 2026 && month > 11) break;
+      // Si estamos en el año actual y el mes es posterior al actual, detener
+      if (year === currentYear && month > currentMonth) break;
 
       const daysInMonth = new Date(year, month, 0).getDate();
-      const maxDays = year === 2026 && month === 11 ? 6 : daysInMonth;
+      const maxDays = year === currentYear && month === currentMonth ? currentDay : daysInMonth;
 
       const normal = GUEMES_CLIMATE_NORMALS[month];
 

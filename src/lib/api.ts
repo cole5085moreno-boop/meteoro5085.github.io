@@ -338,7 +338,8 @@ export async function fetchObservations(params?: {
   let list = [...staticObservations];
 
   if (params?.range) {
-    const now = Date.now();
+    const nowDate = new Date();
+    const now = nowDate.getTime();
     if (params.range === '24h') {
       const t = now - 24 * 3600 * 1000;
       list = list.filter((o) => new Date(o.observed_at).getTime() >= t);
@@ -351,6 +352,36 @@ export async function fetchObservations(params?: {
     } else if (params.range === '30d') {
       const t = now - 30 * 24 * 3600 * 1000;
       list = list.filter((o) => new Date(o.observed_at).getTime() >= t);
+    } else if (params.range === 'current_month') {
+      const t = new Date(nowDate.getFullYear(), nowDate.getMonth(), 1).getTime();
+      list = list.filter((o) => new Date(o.observed_at).getTime() >= t);
+    } else if (params.range === 'prev_month') {
+      const tStart = new Date(nowDate.getFullYear(), nowDate.getMonth() - 1, 1).getTime();
+      const tEnd = new Date(nowDate.getFullYear(), nowDate.getMonth(), 0, 23, 59, 59).getTime();
+      list = list.filter((o) => {
+        const ts = new Date(o.observed_at).getTime();
+        return ts >= tStart && ts <= tEnd;
+      });
+    } else if (params.range === 'current_year') {
+      const t = new Date(nowDate.getFullYear(), 0, 1).getTime();
+      list = list.filter((o) => new Date(o.observed_at).getTime() >= t);
+    }
+  }
+
+  if (params?.start) {
+    const startTs = new Date(params.start).getTime();
+    if (!isNaN(startTs)) {
+      list = list.filter((o) => new Date(o.observed_at).getTime() >= startTs);
+    }
+  }
+
+  if (params?.end) {
+    const endNormalized = /^\d{4}-\d{2}-\d{2}$/.test(params.end)
+      ? `${params.end}T23:59:59.999`
+      : params.end;
+    const endTs = new Date(endNormalized).getTime();
+    if (!isNaN(endTs)) {
+      list = list.filter((o) => new Date(o.observed_at).getTime() <= endTs);
     }
   }
 
